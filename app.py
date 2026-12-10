@@ -29,6 +29,7 @@ def parser():
     for name, help_text in (("monitor", "Run a background operation"), ("health", "Check a background process")):
         runner = commands.add_parser(name, help=help_text)
         runner.add_argument("service", choices=services.JOBS)
+    commands.add_parser("desk-demo", help="Replay the 8 terms x 10 orders counter story in a temporary database")
     return root
 
 
@@ -48,6 +49,14 @@ def demo():
             return module.demo(conn)
 
 
+def desk_demo():
+    from domain import desk
+    with TemporaryDirectory(prefix="desk-replay-") as directory:
+        path = Path(directory) / "desk-scenario.sqlite3"
+        with storage.transaction(path) as conn:
+            return desk.replay_story(conn)
+
+
 def main(argv=None):
     args = parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO)
@@ -60,6 +69,8 @@ def main(argv=None):
             outcome = seed(args.database)
         elif args.action == "demo":
             outcome = demo()
+        elif args.action == "desk-demo":
+            outcome = desk_demo()
         elif args.action == "health":
             return 0 if services.healthy(args.service) else 1
         elif args.action == "monitor":

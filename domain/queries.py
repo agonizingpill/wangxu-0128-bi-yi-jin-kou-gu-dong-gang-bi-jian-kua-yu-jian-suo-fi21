@@ -118,15 +118,9 @@ def withdraw(conn, body, role):
 def available(conn, body, role):
     cursor = require_text(body, "after", limit=80, default="", allow_empty=True)
     maximum = require_int(body, "limit", 1, 100, default=25)
-    candidates = conn.execute(
-        "SELECT ref FROM queries_current WHERE ref>? AND withdrawn=0 ORDER BY ref",
-        (cursor,),
-    )
-    entries = []
-    for candidate in candidates:
-        row = read_live(conn, candidate["ref"])
-        if row is not None:
-            entries.append(row)
-            if len(entries) >= maximum:
-                break
+    # The counter list shares the single-statement desk worklist so the
+    # 80-order list stays inside the millisecond budget and meaning drift is
+    # classified as 待答/待核 instead of silently dropping the order.
+    from domain import desk
+    entries = desk.fetch_worklist(conn, after=cursor)[:maximum]
     return {"entries": entries, "after": entries[-1]["ref"] if len(entries) == maximum else None}

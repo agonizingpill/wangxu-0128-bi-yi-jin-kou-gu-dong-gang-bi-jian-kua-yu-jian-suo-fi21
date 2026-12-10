@@ -12,6 +12,13 @@
 | 古董询价 | `query` | translation_key, buyer, year | rank, score |
 | 鉴定回执 | `appraisal` | query_key, evidence, confidence | rank, score |
 
+柜台清单与当班回访另有 `list-desk`（待答 `pending_answer` / 待核
+`pending_verification` 分桶、80 单毫秒级整表读取）、`reaffirm-translation`
+（原样重存核准词，词义不变）、`next-followup`（最久未答复买家优先）与
+`claim-followup`（并发互斥、幂等重试不改换买家、认领持久化）；
+`python3 -m app desk-demo` 在临时库回放「八译词各十单、甲去年等待、乙今年
+多单、两柜员并发认领」的完整故事。详见 [柜台清单与回访](docs/desk.md)。
+
 首次启动需要 Python 3.11.2，无需安装依赖。数据库默认写到 `data/service.sqlite3`。
 
 ```sh

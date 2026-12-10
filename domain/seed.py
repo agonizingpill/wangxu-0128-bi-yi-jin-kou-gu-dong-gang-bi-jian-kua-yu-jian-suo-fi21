@@ -28,6 +28,12 @@ def seed(conn):
     return {"examples": len(source), "desk": 'app-1908'}
 
 
+def seed_desk(conn, **kwargs):
+    """Install the eight-term x ten-order counter story scenario."""
+    from domain import desk
+    return desk.seed_scenario(conn, **kwargs)
+
+
 def demo(conn):
     source = samples()
     target = source['appraisals']["ref"]

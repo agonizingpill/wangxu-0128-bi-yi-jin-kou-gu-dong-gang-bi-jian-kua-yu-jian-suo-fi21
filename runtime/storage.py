@@ -32,10 +32,18 @@ def initialize(conn):
     known = conn.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='service_metadata'"
     ).fetchone()
-    if known and not migrations and conn.execute(
-        "SELECT 1 FROM service_metadata WHERE name='schema:domain'"
-    ).fetchone():
-        return
+    if known:
+        # Fast path for an already-provisioned store: every ordered migration
+        # has recorded its metadata key, so no write transaction or DDL is
+        # needed on a per-connection hot read path.
+        applied = {row[0] for row in conn.execute("SELECT name FROM service_metadata")}
+        expected = {f"schema:{path.name}" for path in migrations}
+        if "schema:domain" in applied or not schema.is_file():
+            expected.discard("schema:domain")
+        else:
+            expected.add("schema:domain")
+        if expected <= applied:
+            return
     conn.execute("BEGIN IMMEDIATE")
     try:
         for sql in statements(BASE / "runtime" / "schema.sql"):
